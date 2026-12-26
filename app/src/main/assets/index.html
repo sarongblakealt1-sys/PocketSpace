@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101116">
+<title>PocketSpace</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#101116;color:#f2f2f5;font-family:Arial,sans-serif;padding:22px;padding-bottom:90px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px}
+header h1{font-size:25px}header span{color:#ff555f}
+.clock{background:#1b1d26;padding:22px;border-radius:18px;margin-bottom:22px}
+.clock h2{font-size:34px;margin:10px 0}
+.clock p,.muted{color:#999ba9;font-size:13px}
+.section-title{margin:25px 0 13px;font-size:18px}
+.card{background:#1b1d26;padding:18px;border-radius:15px;margin-bottom:12px}
+input,textarea{background:#292b36;color:white;border:none;border-radius:9px;padding:13px;width:100%;outline:none;font-size:14px;margin:7px 0}
+button{border:none;background:#ff555f;color:white;padding:12px 17px;border-radius:9px;font-weight:bold;cursor:pointer;margin-top:7px}
+button:active{opacity:.7}
+.task{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #30323c}
+.task input{width:18px;height:18px;accent-color:#ff555f}
+.task span{flex:1;font-size:14px;overflow-wrap:anywhere}
+.done{text-decoration:line-through;opacity:.45}
+.note{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px;color:#c4c5ce;font-size:14px}
+.delete{background:#343641;padding:7px 10px;font-size:12px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#1b1d26;display:flex;justify-content:space-around;padding:15px 5px;border-top:1px solid #30323c}
+nav button{background:transparent;color:#aaa;margin:0}
+nav button.active{color:#ff555f}
+.page{display:none}.page.active{display:block}
+</style>
+</head>
+<body>
+<header><h1>Pocket<span>Space.</span></h1><span>●</span></header>
+<section id="home" class="page active">
+<div class="clock"><p>YOUR PERSONAL SPACE</p><h2 id="clock">00:00:00</h2><p id="date"></p></div>
+<h3 class="section-title">Overview</h3>
+<div class="card"><p class="muted">ACTIVE TASKS</p><h2 id="taskCount">0</h2></div>
+<div class="card"><p class="muted">SAVED NOTES</p><h2 id="noteCount">0</h2></div>
+<h3 class="section-title">Quick Note</h3>
+<div class="card"><input id="quickTitle" placeholder="Note title..."><textarea id="quickContent" placeholder="Write something..."></textarea><button onclick="addNote()">Save Note</button></div>
+</section>
+<section id="tasks" class="page">
+<h2 class="section-title">My Tasks</h2>
+<div class="card"><input id="taskInput" placeholder="What needs to be done?"><button onclick="addTask()">Add Task +</button></div>
+<div class="card" id="taskList"></div>
+</section>
+<section id="notes" class="page"><h2 class="section-title">My Notes</h2><div id="noteList"></div></section>
+<script>
+let tasks=JSON.parse(localStorage.getItem("ps_tasks")||"[]");
+let notes=JSON.parse(localStorage.getItem("ps_notes")||"[]");
+function save(){localStorage.setItem("ps_tasks",JSON.stringify(tasks));localStorage.setItem("ps_notes",JSON.stringify(notes));render()}
+function updateClock(){const now=new Date();document.getElementById("clock").textContent=now.toLocaleTimeString();document.getElementById("date").textContent=now.toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"})}
+setInterval(updateClock,1000);updateClock();
+function addTask(){const input=document.getElementById("taskInput");const value=input.value.trim();if(!value)return;tasks.push({id:Date.now(),text:value,done:false});input.value="";save()}
+function toggleTask(id){tasks=tasks.map(t=>t.id===id?{...t,done:!t.done}:t);save()}
+function deleteTask(id){tasks=tasks.filter(t=>t.id!==id);save()}
+function addNote(){const title=document.getElementById("quickTitle");const content=document.getElementById("quickContent");if(!title.value.trim()&&!content.value.trim())return;notes.push({id:Date.now(),title:title.value.trim()||"Untitled",content:content.value.trim()});title.value="";content.value="";save()}
+function deleteNote(id){notes=notes.filter(n=>n.id!==id);save()}
+function render(){
+ const taskList=document.getElementById("taskList"),noteList=document.getElementById("noteList");
+ taskList.replaceChildren();
+ tasks.forEach(t=>{const row=document.createElement("div");row.className="task";const cb=document.createElement("input");cb.type="checkbox";cb.checked=t.done;cb.addEventListener("change",()=>toggleTask(t.id));const span=document.createElement("span");span.textContent=t.text;if(t.done)span.className="done";const del=document.createElement("button");del.className="delete";del.textContent="×";del.addEventListener("click",()=>deleteTask(t.id));row.append(cb,span,del);taskList.append(row)});
+ noteList.replaceChildren();
+ notes.forEach(n=>{const card=document.createElement("div");card.className="card";const heading=document.createElement("h3");heading.textContent=n.title;const content=document.createElement("p");content.className="note";content.textContent=n.content;const del=document.createElement("button");del.className="delete";del.textContent="Delete";del.addEventListener("click",()=>deleteNote(n.id));card.append(heading,content,del);noteList.append(card)});
+ document.getElementById("taskCount").textContent=tasks.filter(t=>!t.done).length;
+ document.getElementById("noteCount").textContent=notes.length;
+}
+function showPage(page,button){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));document.getElementById(page).classList.add("active");document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));button.classList.add("active")}
+render();
+</script>
+<nav><button class="active" onclick="showPage('home',this)">Home</button><button onclick="showPage('tasks',this)">Tasks</button><button onclick="showPage('notes',this)">Notes</button></nav>
+</body>
+</html>
